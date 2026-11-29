@@ -1,0 +1,57 @@
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')
+
+function readToken(payload) {
+  return payload?.token || payload?.accessToken || payload?.data?.token || payload?.data?.accessToken
+}
+
+async function requestAuth(endpoint, credentials) {
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/auth/${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(credentials),
+    })
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(`Unable to reach the authentication server at ${API_BASE_URL}. Check that the backend is running.`)
+    }
+    throw error
+  }
+
+  let payload
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+
+  if (!response.ok) {
+    const message = payload?.message || payload?.error || `Request failed (${response.status}).`
+    throw new Error(message)
+  }
+
+  const token = readToken(payload)
+  if (typeof token !== 'string' || !token.trim()) {
+    throw new Error('The server response did not include an authentication token.')
+  }
+
+  return { token, user: payload?.user || payload?.data?.user || null }
+}
+
+export function login(credentials) {
+  return requestAuth('login', credentials)
+}
+
+export function register(credentials) {
+  return requestAuth('register', credentials)
+}
+
+export function authenticatedFetch(url, options = {}) {
+  const token = localStorage.getItem('muzik_token') || sessionStorage.getItem('muzik_token')
+  const headers = new Headers(options.headers)
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  return fetch(url, { ...options, headers })
+}

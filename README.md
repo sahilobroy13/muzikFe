@@ -1,16 +1,21 @@
-# React + Vite
+# Muzik frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Run locally
 
-Currently, two official plugins are available:
+```sh
+npm install
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The login and registration forms call the backend at `http://localhost:5000` by default. To use a different backend, copy `.env.example` to `.env` and set `VITE_API_URL` to its base URL.
 
-## React Compiler
+## Authentication API
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The frontend expects these JSON endpoints:
 
-## Expanding the ESLint configuration
+- `POST /api/auth/register` with `{ "username": "...", "email": "...", "password": "..." }`
+- `POST /api/auth/login` with `{ "email": "...", "password": "..." }`
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Both endpoints should respond with a JSON object containing a non-empty `token` or `accessToken` string. The token may also be nested under `data`. An optional `user` object can be returned at the top level or under `data`. Error responses can include a `message` or `error` string, which is shown on the form.
+
+After successful authentication, the token is available through the `useAuth` hook and is persisted in browser storage. The login form's “Remember this device” option chooses persistent local storage or session-only storage. Use `authenticatedFetch` from `src/services/auth.js` for API requests that need the token; it sends it as a Bearer token.
