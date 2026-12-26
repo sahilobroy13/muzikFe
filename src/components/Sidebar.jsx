@@ -1,35 +1,52 @@
-import React from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { usePlayer } from "../context/playerContext";
 import {
   Home as HomeIcon,
   Search,
   Library,
   Plus,
-  MoreHorizontal,
+  LogOut,
   UserRound,
 } from "lucide-react";
 
 const Sidebar = () => {
+  const navigate = useNavigate();
+  const { user, clearToken } = useAuth();
+  const { setQueueOpen } = usePlayer();
+  const displayName =
+    user?.username || user?.name || user?.email?.split("@")[0] || "Listener";
+
   return (
     <aside
       className="
         fixed
         left-0
-        top-0
+        right-0
+        bottom-[76px]
         z-40
-        hidden
-        h-screen
-        w-[224px]
-        flex-col
-        border-r
+        flex
+        h-12
+        items-center
+        border-t
         border-[#202329]
         bg-[#0d0f13]
         text-[#a8abb2]
         lg:flex
+        lg:bottom-auto
+        lg:right-auto
+        lg:top-0
+        lg:h-screen
+        lg:w-[224px]
+        lg:flex-col
+        lg:items-stretch
+        lg:border-r
+        lg:border-t-0
       "
     >
       {/* ================= LOGO ================= */}
 
-      <div className="flex h-[58px] items-center px-4">
+      <div className="hidden h-[58px] items-center px-4 lg:flex">
         <div className="flex items-center gap-2">
           <div className="flex h-5 items-center gap-[3px]">
             <span className="h-2 w-[3px] rounded-full bg-[#ed704d]" />
@@ -51,22 +68,27 @@ const Sidebar = () => {
 
       {/* ================= NAVIGATION ================= */}
 
-      <nav className="px-2">
+      <nav
+        className="flex h-full w-full items-center justify-around px-1 lg:block lg:h-auto lg:px-2"
+        onClick={() => setQueueOpen(false)}
+      >
 
         <SidebarItem
           icon={<HomeIcon size={13} />}
           label="Home"
-          active
+          to="/home"
         />
 
         <SidebarItem
           icon={<Search size={13} />}
           label="Search"
+          to="/search"
         />
 
         <SidebarItem
           icon={<Library size={13} />}
           label="Your Library"
+          to="/library"
         />
 
       </nav>
@@ -74,7 +96,10 @@ const Sidebar = () => {
 
       {/* ================= PLAYLISTS ================= */}
 
-      <div className="mt-6 px-3">
+      <div
+        className="mt-6 hidden px-3 lg:block"
+        onClick={() => setQueueOpen(false)}
+      >
 
         <div className="mb-2 flex items-center justify-between">
 
@@ -94,6 +119,9 @@ const Sidebar = () => {
               transition
               hover:text-white
             "
+            aria-label="Open your library"
+            title="Open your library"
+            onClick={() => navigate("/library")}
           >
             <Plus size={13} />
           </button>
@@ -119,9 +147,11 @@ const Sidebar = () => {
       <div
         className="
           mt-auto
+          hidden
           border-t
           border-[#202329]
           p-3
+          lg:block
         "
       >
 
@@ -151,7 +181,7 @@ const Sidebar = () => {
               font-semibold
               text-white
             ">
-              Sahil
+              {displayName}
             </p>
 
             <p className="
@@ -165,8 +195,16 @@ const Sidebar = () => {
           </div>
 
 
-          <button className="text-[#6c7078]">
-            <MoreHorizontal size={13} />
+          <button
+            className="text-[#6c7078] hover:text-white"
+            aria-label="Log out"
+            title="Log out"
+            onClick={() => {
+              clearToken();
+              navigate("/login");
+            }}
+          >
+            <LogOut size={13} />
           </button>
 
         </div>
@@ -180,24 +218,35 @@ const Sidebar = () => {
 
 /* ================= SIDEBAR ITEM ================= */
 
-const SidebarItem = ({ icon, label, active = false }) => {
+const SidebarItem = ({ icon, label, to }) => {
   return (
-    <button
-      className={`
+    <NavLink
+      to={to}
+      end={to === "/home"}
+      className={({ isActive }) => `
         flex
-        h-8
-        w-full
+        h-full
+        flex-1
+        lg:w-full
         items-center
+        justify-center
         gap-2.5
-        rounded-[4px]
-        px-3
+        rounded
+        px-1
         text-left
-        text-[10px]
+        text-[8px]
         font-medium
         transition
+        lg:h-8
+        lg:flex-none
+        lg:justify-start
+        lg:gap-2.5
+        lg:rounded-[4px]
+        lg:px-3
+        lg:text-[10px]
 
         ${
-          active
+          isActive
             ? "bg-[#e96c49] text-[#17191c]"
             : "text-[#9da0a7] hover:bg-[#17191c] hover:text-white"
         }
@@ -206,7 +255,7 @@ const SidebarItem = ({ icon, label, active = false }) => {
       {icon}
 
       <span>{label}</span>
-    </button>
+    </NavLink>
   );
 };
 
@@ -215,7 +264,8 @@ const SidebarItem = ({ icon, label, active = false }) => {
 
 const PlaylistItem = ({ label }) => {
   return (
-    <button
+    <NavLink
+      to={`/library?playlist=${encodeURIComponent(label)}`}
       className="
         flex
         w-full
@@ -232,7 +282,7 @@ const PlaylistItem = ({ label }) => {
       "
     >
       {label}
-    </button>
+    </NavLink>
   );
 };
 

@@ -8,7 +8,7 @@ const inputWrapClass = 'flex h-10 items-center border border-transparent bg-[#19
 
 export default function Login() {
   const navigate = useNavigate()
-  const { saveToken } = useAuth()
+  const { refreshUser, saveToken, setUser } = useAuth()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -24,7 +24,18 @@ export default function Login() {
         email: form.get('email').trim(),
         password: form.get('password'),
       })
-      saveToken(result.token, form.get('remember') === 'on')
+
+      const currentUser = await refreshUser(result.token)
+      if (!currentUser) {
+        throw new Error(
+          'Login succeeded, but the server did not establish a session. Check that the login endpoint sets the token cookie or that the auth middleware accepts bearer tokens.'
+        )
+      }
+
+      if (result.token) {
+        saveToken(result.token, form.get('remember') === 'on')
+      }
+      setUser(currentUser)
       navigate('/home', { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to log in. Please try again.')

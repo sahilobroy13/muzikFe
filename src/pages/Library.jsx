@@ -91,7 +91,8 @@ const Library = () => {
       <main
         className="
           min-h-screen
-          pb-[90px]
+          pb-32
+          lg:pb-[90px]
           lg:ml-[224px]
         "
       >

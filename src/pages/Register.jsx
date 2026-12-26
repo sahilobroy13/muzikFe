@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { register } from '../services/auth'
-
 const fieldClass = 'w-full bg-transparent text-xs text-[#e8e8eb] outline-none placeholder:text-[#77787d]'
 const inputWrapClass = 'flex h-10 items-center border border-transparent bg-[#191b20] px-3 transition focus-within:border-[#e76a4b]/60'
 
 export default function Register() {
   const navigate = useNavigate()
-  const { saveToken } = useAuth()
+  const { refreshUser, saveToken, setUser } = useAuth()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -23,15 +22,27 @@ export default function Register() {
       setError('Passwords do not match.')
       return
     }
-
     setLoading(true)
+
     try {
       const result = await register({
         username: form.get('username').trim(),
         email: form.get('email').trim(),
         password,
       })
-      saveToken(result.token)
+
+      const currentUser = await refreshUser(result.token)
+      if (!currentUser) {
+        setError(
+          'Account created, but the server did not establish a session. Please log in after the backend sets the token cookie or supports bearer tokens.'
+        )
+        return
+      }
+
+      if (result.token) {
+        saveToken(result.token)
+      }
+      setUser(currentUser)
       navigate('/home', { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to create your account. Please try again.')

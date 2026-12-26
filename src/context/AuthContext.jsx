@@ -1,6 +1,16 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react'
 
 const AuthContext = createContext(null)
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+).replace(/\/+$/, '')
 
 function readStoredToken() {
   return localStorage.getItem('muzik_token') || sessionStorage.getItem('muzik_token')
@@ -8,9 +18,46 @@ function readStoredToken() {
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(readStoredToken)
+  const [user, setUser] = useState(null)
+
+  const refreshUser = useCallback(async (sessionToken = token) => {
+    try {
+      const headers = { Accept: 'application/json' }
+      if (sessionToken) {
+        headers.Authorization = `Bearer ${sessionToken}`
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/auth/me`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers,
+        }
+      )
+
+      if (!response.ok) {
+        setUser(null)
+        return null
+      }
+
+      const payload = await response.json()
+      const currentUser =
+        payload.user ?? payload.data?.user ?? null
+
+      setUser(currentUser)
+      return currentUser
+    } catch (error) {
+      console.error('Unable to verify session:', error)
+      setUser(null)
+      return null
+    }
+  }, [token])
 
   const value = useMemo(() => ({
     token,
+    user,
+    refreshUser,
     saveToken(nextToken, rememberMe = true) {
       localStorage.removeItem('muzik_token')
       sessionStorage.removeItem('muzik_token')
@@ -22,16 +69,26 @@ export function AuthProvider({ children }) {
       localStorage.removeItem('muzik_token')
       sessionStorage.removeItem('muzik_token')
       setToken(null)
+      setUser(null)
     },
-  }), [token])
+    setUser,
+  }), [token, user, refreshUser])
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {
   const context = useContext(AuthContext)
+
   if (!context) {
-    throw new Error('useAuth must be used inside an AuthProvider')
+    throw new Error(
+      'useAuth must be used inside an AuthProvider'
+    )
   }
+
   return context
 }

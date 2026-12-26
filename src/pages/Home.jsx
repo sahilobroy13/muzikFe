@@ -1,781 +1,180 @@
-import React from "react";
-import {
-  Bell,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Settings2,
-  MoreHorizontal,
-  Play,
-} from "lucide-react";
-
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, Headphones, Search } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Playbar from "../components/Playbar";
 import SongCard from "../components/SongCard";
+import { useAuth } from "../context/AuthContext";
+import { usePlayer } from "../context/playerContext";
+import { getSongs } from "../services/songs";
 
-const Home = () => {
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
-  /* ================= RECENTLY PLAYED ================= */
+export default function Home() {
+  const navigate = useNavigate();
+  const { user, refreshUser } = useAuth();
+  const { addToQueue, currentTrack, isPlaying, playSong } = usePlayer();
+  const [tracks, setTracks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const displayName =
+    user?.username || user?.name || user?.email?.split("@")[0] || "Listener";
 
-  const recentlyPlayed = [
-    {
-      image: "/images/songs/winged-victory.jpg",
-      title: "A Winged Victory",
-      subtitle: "Jóhannsson · Jóhann",
-      duration: "4:12",
-    },
-    {
-      image: "/images/songs/promise.jpg",
-      title: "Promises",
-      subtitle: "Floating Points · Pharoah",
-      duration: "5:24",
-    },
-    {
-      image: "/images/songs/in-colour.jpg",
-      title: "In Colour",
-      subtitle: "Jamie xx · Electronic",
-      duration: "4:36",
-    },
-    {
-      image: "/images/songs/immunity.jpg",
-      title: "Immunity",
-      subtitle: "Jon Hopkins · Ambient",
-      duration: "6:18",
-    },
-    {
-      image: "/images/songs/substrata.jpg",
-      title: "Substrata",
-      subtitle: "Biosphere · Ambient",
-      duration: "5:02",
-    },
-  ];
+  useEffect(() => {
+    const controller = new AbortController();
 
+    getSongs(controller.signal)
+      .then(setTracks)
+      .catch((requestError) => {
+        if (requestError.name !== "AbortError") {
+          setError(requestError.message || "Unable to load your songs.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-  /* ================= MADE FOR YOU ================= */
+    return () => controller.abort();
+  }, []);
 
-  const madeForYou = [
-    {
-      image: "/images/songs/daily-flow.jpg",
-      title: "Daily Flow 01",
-      subtitle: "Nils Frahm, Ólafur Arnalds...",
-      duration: "52 min",
-    },
-    {
-      image: "/images/songs/deep-work.jpg",
-      title: "Deep Work Session",
-      subtitle: "Max Richter, Nils Frahm...",
-      duration: "58 min",
-    },
-    {
-      image: "/images/songs/acoustic-morning.jpg",
-      title: "Acoustic Morning",
-      subtitle: "Nick Drake, José González...",
-      duration: "45 min",
-    },
-    {
-      image: "/images/songs/nighttime-beats.jpg",
-      title: "Nighttime Beats",
-      subtitle: "Lo-fi, jazz, ambient...",
-      duration: "60 min",
-    },
-  ];
+  useEffect(() => {
+    if (!user) {
+      refreshUser();
+    }
+  }, [refreshUser, user]);
 
-
-  /* ================= QUICK PICKS ================= */
-
-  const quickPicks = [
-    {
-      image: "/images/songs/late-night.jpg",
-      title: "Late Night Coding",
-      subtitle: "Focused electronic & ambient...",
-    },
-    {
-      image: "/images/songs/warm-analog.jpg",
-      title: "Warm Analog Sessions",
-      subtitle: "70s records & vintage sounds...",
-    },
-    {
-      image: "/images/songs/liked.jpg",
-      title: "Liked Songs",
-      subtitle: "Your personal collection",
-    },
-    {
-      image: "/images/songs/ambient.jpg",
-      title: "Ambient Works 2024",
-      subtitle: "Atmospheric drones & textures",
-    },
-    {
-      image: "/images/songs/quiet-piano.jpg",
-      title: "Quiet Piano",
-      subtitle: "Piano textures, minimal...",
-    },
-    {
-      image: "/images/songs/electronic-focus.jpg",
-      title: "Electronic Focus",
-      subtitle: "Polyrhythms & deep...",
-    },
-  ];
-
+  function handleSearch(event) {
+    event.preventDefault();
+    const query = searchText.trim();
+    navigate(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+  }
 
   return (
-    <div className="min-h-screen bg-[#0d0f13] text-white">
-
-      {/* ================= SIDEBAR ================= */}
-
+    <div className="min-h-screen bg-[#0d0f13] pb-32 text-white lg:pb-24">
       <Sidebar />
 
-
-      {/* ================= MAIN ================= */}
-
-      <main
-        className="
-          min-h-screen
-          pb-[90px]
-          lg:ml-[224px]
-        "
-      >
-
-        {/* ================= HEADER ================= */}
-
-        <header className="
-          sticky
-          top-0
-          z-30
-          flex
-          h-[58px]
-          items-center
-          justify-between
-          border-b
-          border-[#1c1f24]
-          bg-[#0d0f13]/95
-          px-5
-          backdrop-blur-md
-        ">
-
-          {/* LEFT */}
-
-          <div className="flex items-center gap-2">
-
-            <button className="
-              flex
-              h-6
-              w-6
-              items-center
-              justify-center
-              rounded-full
-              bg-[#181a1f]
-              text-[#737780]
-              hover:text-white
-            ">
-              <ChevronLeft size={13} />
-            </button>
-
-            <button className="
-              flex
-              h-6
-              w-6
-              items-center
-              justify-center
-              rounded-full
-              bg-[#181a1f]
-              text-[#737780]
-              hover:text-white
-            ">
-              <ChevronRight size={13} />
-            </button>
-
-
-            <div className="
-              ml-2
-              hidden
-              h-7
-              w-[140px]
-              items-center
-              gap-2
-              rounded-[3px]
-              bg-[#15171c]
-              px-2.5
-              md:flex
-            ">
-
-              <Search
-                size={11}
-                className="text-[#656971]"
-              />
-
-              <input
-                type="text"
-                placeholder="Search artists, songs, podcasts..."
-                className="
-                  w-full
-                  bg-transparent
-                  text-[8px]
-                  text-white
-                  outline-none
-                  placeholder:text-[#62666e]
-                "
-              />
-
-            </div>
-
+      <main className="min-h-screen lg:ml-[224px]">
+        <header className="sticky top-0 z-30 flex h-[58px] items-center justify-between border-b border-[#1c1f24] bg-[#0d0f13]/95 px-5 backdrop-blur-md">
+          <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wide text-white">
+            <Headphones size={15} className="text-[#e96c49]" />
+            MUZIK
           </div>
-
-
-          {/* RIGHT */}
-
-          <div className="flex items-center gap-3">
-
-            <div className="
-              hidden
-              items-center
-              gap-2
-              rounded
-              bg-[#17191e]
-              px-2
-              py-1.5
-              md:flex
-            ">
-
-              <span className="
-                h-1.5
-                w-1.5
-                rounded-full
-                bg-[#e96c49]
-              " />
-
-              <span className="
-                text-[7px]
-                uppercase
-                tracking-wide
-                text-[#92959c]
-              ">
-                Lossless 24-bit
-              </span>
-
-            </div>
-
-
-            <button className="text-[#777b83] hover:text-white">
-              <Bell size={13} />
+          <form
+            onSubmit={handleSearch}
+            className="flex h-8 w-full max-w-[360px] items-center gap-2 rounded bg-[#15171c] px-3"
+            role="search"
+          >
+            <Search size={14} className="shrink-0 text-[#777b83]" />
+            <input
+              aria-label="Search songs"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder="Search song titles"
+              className="w-full bg-transparent text-xs text-white outline-none placeholder:text-[#62666e]"
+            />
+            <button type="submit" className="sr-only">
+              Search
             </button>
-
-
-            <button className="text-[#777b83] hover:text-white">
-              <Settings2 size={13} />
-            </button>
-
-          </div>
-
+          </form>
         </header>
 
-
-        {/* ================= CONTENT ================= */}
-
-        <div className="px-5 py-4">
-
-
-          {/* ================= GREETING ================= */}
-
-          <div className="mb-4 flex items-end justify-between">
-
+        <div className="px-5 py-6 sm:px-8">
+          <section className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-
-              <p className="
-                mb-1
-                text-[8px]
-                font-medium
-                uppercase
-                tracking-[0.8px]
-                text-[#e96c49]
-              ">
-                ◉ DUSK LISTENING · HIGH FIDELITY STREAM
+              <p className="mb-2 text-[9px] font-semibold uppercase tracking-[1px] text-[#e96c49]">
+                Your music · High fidelity
               </p>
-
-              <h1 className="
-                text-3xl
-                font-semibold
-                tracking-[-1.3px]
-                text-[#f0f0f2]
-              ">
-                Good evening,
-                <span className="text-[#e96c49]">
-                  {" "}Sahil
-                </span>
+              <h1 className="text-3xl font-semibold tracking-[-1.3px] text-[#f0f0f2] sm:text-4xl">
+                {getGreeting()},
+                <span className="text-[#e96c49]"> {displayName}</span>
               </h1>
-
-              <p className="
-                mt-1
-                text-[8px]
-                text-[#6d7179]
-              ">
-                48kHz / 24-bit FLAC
+              <p className="mt-2 text-xs text-[#777b83]">
+                Pick up where you left off or explore your uploaded tracks.
               </p>
-
             </div>
-
-
-            <div className="
-              hidden
-              items-center
-              gap-3
-              rounded
-              border
-              border-[#24272d]
-              bg-[#15171c]
-              px-3
-              py-2
-              md:flex
-            ">
-
-              <div>
-
-                <p className="
-                  text-[7px]
-                  text-[#6d7179]
-                ">
-                  Active DAC Terminal
-                </p>
-
-                <p className="
-                  text-[9px]
-                  font-semibold
-                  text-[#d7d8dc]
-                ">
-                  Studio Monitor 2.4
-                </p>
-
-              </div>
-
-              <span className="
-                h-2
-                w-2
-                rounded-full
-                bg-[#e96c49]
-              " />
-
-            </div>
-
-          </div>
-
-
-          {/* ================= QUICK PICKS ================= */}
-
-          <section className="mb-6">
-
-            <div className="
-              grid
-              grid-cols-2
-              gap-2
-              md:grid-cols-3
-            ">
-
-              {quickPicks.map((item) => (
-
-                <button
-                  key={item.title}
-                  className="
-                    group
-                    flex
-                    h-[43px]
-                    items-center
-                    gap-2
-                    rounded-[3px]
-                    border
-                    border-[#202329]
-                    bg-[#16181d]
-                    px-2
-                    text-left
-                    transition
-                    hover:bg-[#202329]
-                  "
-                >
-
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="
-                      h-7
-                      w-7
-                      rounded-[2px]
-                      object-cover
-                    "
-                  />
-
-                  <div className="min-w-0">
-
-                    <p className="
-                      truncate
-                      text-[8px]
-                      font-semibold
-                      text-[#dedfe2]
-                    ">
-                      {item.title}
-                    </p>
-
-                    <p className="
-                      mt-0.5
-                      truncate
-                      text-[7px]
-                      text-[#666a72]
-                    ">
-                      {item.subtitle}
-                    </p>
-
-                  </div>
-
-                </button>
-
-              ))}
-
-            </div>
-
+            <button
+              type="button"
+              onClick={() => navigate("/search")}
+              className="flex items-center gap-2 rounded bg-[#1b1e24] px-3 py-2 text-xs text-[#d3d5d8] transition hover:bg-[#24272d]"
+            >
+              Find music <ArrowRight size={14} />
+            </button>
           </section>
 
-
-          {/* ================= RECENTLY PLAYED ================= */}
-
-          <SectionHeader
-            title="Recently Played"
-            subtitle="Archived sessions & continuous playback"
-          />
-
-          <div className="
-            mb-7
-            grid
-            grid-cols-2
-            gap-2
-            sm:grid-cols-3
-            md:grid-cols-4
-            xl:grid-cols-5
-          ">
-
-            {recentlyPlayed.map((song) => (
-
-              <SongCard
-                key={song.title}
-                image={song.image}
-                title={song.title}
-                subtitle={song.subtitle}
-                duration={song.duration}
-              />
-
-            ))}
-
-          </div>
-
-
-          {/* ================= MADE FOR YOU ================= */}
-
-          <SectionHeader
-            title="Made for You"
-            subtitle="Algorithmic mixes generated from your listening patterns"
-          />
-
-          <div className="
-            mb-7
-            grid
-            grid-cols-2
-            gap-2
-            md:grid-cols-4
-          ">
-
-            {madeForYou.map((song) => (
-
-              <SongCard
-                key={song.title}
-                image={song.image}
-                title={song.title}
-                subtitle={song.subtitle}
-                duration={song.duration}
-              />
-
-            ))}
-
-          </div>
-
-
-          {/* ================= FRESH RELEASES ================= */}
-
-          <SectionHeader
-            title="Fresh Releases for You"
-            subtitle="Latest curated additions to your listening library"
-          />
-
-
-          <div className="
-            overflow-hidden
-            rounded-[3px]
-            border
-            border-[#202329]
-            bg-[#111317]
-          ">
-
-            {/* TABLE HEADER */}
-
-            <div className="
-              grid
-              grid-cols-[35px_1.5fr_1fr_100px_50px]
-              border-b
-              border-[#202329]
-              px-3
-              py-2
-              text-[7px]
-              uppercase
-              tracking-wide
-              text-[#5f636b]
-            ">
-
-              <span>#</span>
-              <span>Track / Artist</span>
-              <span>Format & Release</span>
-              <span>Bitrate / Audio</span>
-              <span>Time</span>
-
+          <section aria-labelledby="uploaded-songs-heading">
+            <div className="mb-4 flex items-end justify-between">
+              <div>
+                <h2
+                  id="uploaded-songs-heading"
+                  className="text-lg font-semibold text-[#e5e6e9]"
+                >
+                  Uploaded songs
+                </h2>
+                <p className="mt-1 text-[10px] text-[#6d7179]">
+                  {tracks.length} {tracks.length === 1 ? "track" : "tracks"} in your music catalog
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/search")}
+                className="text-[10px] font-medium text-[#e96c49] hover:text-[#f18a6e]"
+              >
+                Search all <ArrowRight size={12} className="ml-1 inline" />
+              </button>
             </div>
 
+            {loading && (
+              <p className="rounded border border-[#24272d] bg-[#15171c] p-5 text-sm text-[#a8abb2]">
+                Loading your songs…
+              </p>
+            )}
 
-            {/* TRACKS */}
+            {!loading && error && (
+              <div className="rounded border border-[#542d28] bg-[#211715] p-5 text-sm text-red-200" role="alert">
+                <p>{error}</p>
+                <p className="mt-2 text-xs text-[#bb9994]">
+                  Sign in to your music account and make sure the music server is running.
+                </p>
+              </div>
+            )}
 
-            <ReleaseRow
-              number="01"
-              image="/images/songs/solaria.jpg"
-              title="Solaria Drift"
-              artist="Tycho"
-              format="New Single"
-              release="Ghostly International"
-              bitrate="FLAC 24-bit"
-              duration="4:18"
-            />
+            {!loading && !error && tracks.length === 0 && (
+              <div className="rounded border border-[#24272d] bg-[#15171c] p-8 text-center">
+                <Headphones className="mx-auto mb-3 text-[#e96c49]" size={24} />
+                <p className="text-sm font-medium text-[#e5e6e9]">No uploaded songs yet</p>
+                <p className="mt-1 text-xs text-[#777b83]">
+                  Songs added by artists will appear here.
+                </p>
+              </div>
+            )}
 
-            <ReleaseRow
-              number="02"
-              image="/images/songs/weightless.jpg"
-              title="Weightless Echo"
-              artist="Jon Hopkins"
-              format="EP Release"
-              release="Ritual Music"
-              bitrate="FLAC 24-bit"
-              duration="5:42"
-            />
-
-            <ReleaseRow
-              number="03"
-              image="/images/songs/breathe.jpg"
-              title="Breathe Deep"
-              artist="Floating Points"
-              format="New Single"
-              release="Ninja Tune"
-              bitrate="FLAC 24-bit"
-              duration="5:03"
-            />
-
-            <ReleaseRow
-              number="04"
-              image="/images/songs/ode.jpg"
-              title="Ode to Silence"
-              artist="Lana Paris"
-              format="Album Cut"
-              release="Gondwana Records"
-              bitrate="FLAC 24-bit"
-              duration="7:11"
-            />
-
-          </div>
-
+            {!loading && tracks.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                {tracks.map((track) => (
+                  <SongCard
+                    key={track.id}
+                    image={track.cover}
+                    title={track.title}
+                    subtitle={track.artist}
+                    duration={track.duration}
+                    isPlaying={isPlaying && currentTrack?.id === track.id}
+                    onPlay={() => playSong(track, tracks)}
+                    onAddToQueue={() => addToQueue(track)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         </div>
-
       </main>
 
-
-      {/* ================= PLAYBAR ================= */}
-
       <Playbar />
-
     </div>
   );
-};
-
-
-/* =====================================================
-   SECTION HEADER
-===================================================== */
-
-const SectionHeader = ({ title, subtitle }) => {
-  return (
-    <div className="
-      mb-2.5
-      flex
-      items-end
-      justify-between
-    ">
-
-      <div>
-
-        <div className="flex items-center gap-1.5">
-
-          <span className="
-            h-1
-            w-1
-            rounded-full
-            bg-[#e96c49]
-          " />
-
-          <h2 className="
-            text-sm
-            font-semibold
-            tracking-[-0.3px]
-            text-[#e5e6e9]
-          ">
-            {title}
-          </h2>
-
-        </div>
-
-        {subtitle && (
-          <p className="
-            mt-0.5
-            text-[7px]
-            text-[#5f636b]
-          ">
-            {subtitle}
-          </p>
-        )}
-
-      </div>
-
-
-      <button className="
-        text-[7px]
-        font-medium
-        text-[#e96c49]
-        hover:text-[#f18a6e]
-      ">
-        See all →
-      </button>
-
-    </div>
-  );
-};
-
-
-/* =====================================================
-   RELEASE ROW
-===================================================== */
-
-const ReleaseRow = ({
-  number,
-  image,
-  title,
-  artist,
-  format,
-  release,
-  bitrate,
-  duration,
-}) => {
-  return (
-    <div className="
-      group
-      grid
-      grid-cols-[35px_1.5fr_1fr_100px_50px]
-      items-center
-      border-b
-      border-[#1d2025]
-      px-3
-      py-2
-      transition
-      last:border-b-0
-      hover:bg-[#181a1f]
-    ">
-
-      <span className="
-        text-[7px]
-        text-[#555960]
-      ">
-        {number}
-      </span>
-
-
-      <div className="flex min-w-0 items-center gap-2">
-
-        <img
-          src={image}
-          alt={title}
-          className="
-            h-6
-            w-6
-            shrink-0
-            rounded-[2px]
-            object-cover
-          "
-        />
-
-        <div className="min-w-0">
-
-          <p className="
-            truncate
-            text-[8px]
-            font-semibold
-            text-[#dfe0e3]
-          ">
-            {title}
-          </p>
-
-          <p className="
-            truncate
-            text-[7px]
-            text-[#62666e]
-          ">
-            {artist}
-          </p>
-
-        </div>
-
-      </div>
-
-
-      <div className="min-w-0">
-
-        <span className="
-          mr-1
-          rounded
-          bg-[#34231f]
-          px-1
-          py-0.5
-          text-[6px]
-          text-[#e96c49]
-        ">
-          {format}
-        </span>
-
-        <span className="
-          truncate
-          text-[7px]
-          text-[#676b73]
-        ">
-          {release}
-        </span>
-
-      </div>
-
-
-      <span className="
-        text-[7px]
-        text-[#686c74]
-      ">
-        {bitrate}
-      </span>
-
-
-      <span className="
-        text-[7px]
-        text-[#686c74]
-      ">
-        {duration}
-      </span>
-
-    </div>
-  );
-};
-
-
-export default Home;
+}

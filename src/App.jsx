@@ -6,6 +6,7 @@ import Register from './pages/Register'
 import Search from './pages/Search'
 import Library from './pages/Library'
 import { AuthProvider } from './context/AuthContext'
+import { PlayerProvider } from './context/PlayerProvider'
 // import { Library } from 'lucide-react'
 
 
@@ -14,6 +15,7 @@ function App() {
   return (
     <>
     <AuthProvider>
+      <PlayerProvider>
       <Router>
         <Routes>
           <Route path='/home' Component={Home}></Route>
@@ -24,6 +26,7 @@ function App() {
           <Route path='/' element={<Login />} />
         </Routes>
       </Router>
+      </PlayerProvider>
     </AuthProvider>
     </>
   )

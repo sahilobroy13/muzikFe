@@ -1,5 +1,4 @@
-import React from "react";
-import { Play, MoreHorizontal } from "lucide-react";
+import { Music2, Play, MoreHorizontal } from "lucide-react";
 
 const SongCard = ({
   image,
@@ -7,6 +6,9 @@ const SongCard = ({
   subtitle,
   duration,
   compact = false,
+  isPlaying = false,
+  onPlay,
+  onAddToQueue,
 }) => {
   return (
     <div
@@ -35,23 +37,33 @@ const SongCard = ({
         `}
       >
 
-        <img
-          src={image}
-          alt={title}
-          className="
-            h-full
-            w-full
-            object-cover
-            transition
-            duration-300
-            group-hover:scale-105
-          "
-        />
+        {image ? (
+          <img
+            src={image}
+            alt={title}
+            className="
+              h-full
+              w-full
+              object-cover
+              transition
+              duration-300
+              group-hover:scale-105
+            "
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[#24272d] text-[#e96c49]">
+            <Music2 size={28} aria-hidden="true" />
+          </div>
+        )}
 
 
         {/* PLAY BUTTON */}
 
         <button
+          type="button"
+          aria-label={`${isPlaying ? "Pause" : "Play"} ${title}`}
+          onClick={onPlay}
+          disabled={!onPlay}
           className="
             absolute
             bottom-2
@@ -59,24 +71,24 @@ const SongCard = ({
             flex
             h-7
             w-7
-            translate-y-2
+            translate-y-0
+            sm:translate-y-2
             items-center
             justify-center
             rounded-full
             bg-[#ed704d]
             text-[#17191c]
-            opacity-0
+            opacity-100
             shadow-lg
             transition
             duration-200
+            group-focus-within:opacity-100
             group-hover:translate-y-0
             group-hover:opacity-100
+            sm:opacity-0
           "
         >
-          <Play
-            size={12}
-            fill="currentColor"
-          />
+          <Play size={12} fill="currentColor" />
         </button>
 
       </div>
@@ -138,11 +150,16 @@ const SongCard = ({
             Lossless
           </span>
 
-          <button className="
+          <button
+            type="button"
+            aria-label={`Add ${title} to queue`}
+            title="Add to queue"
+            onClick={onAddToQueue}
+            disabled={!onAddToQueue}
+            className="
             text-[#666a72]
-            opacity-0
             transition
-            group-hover:opacity-100
+            opacity-100
             hover:text-white
           ">
             <MoreHorizontal size={12} />
