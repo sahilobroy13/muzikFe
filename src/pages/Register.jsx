@@ -31,18 +31,16 @@ export default function Register() {
         password,
       })
 
-      const currentUser = await refreshUser(result.token)
-      if (!currentUser) {
-        setError(
-          'Account created, but the server did not establish a session. Please log in after the backend sets the token cookie or supports bearer tokens.'
-        )
-        return
-      }
-
       if (result.token) {
         saveToken(result.token)
       }
-      setUser(currentUser)
+
+      if (result.user) {
+        setUser(result.user)
+      } else {
+        refreshUser(result.token).catch(() => {})
+      }
+
       navigate('/home', { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to create your account. Please try again.')

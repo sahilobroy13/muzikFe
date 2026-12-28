@@ -6,13 +6,14 @@ import {
   Search,
   Library,
   Plus,
-  LogOut,
   UserRound,
+  AudioLines,
 } from "lucide-react";
+import LogoutButton from "./LogoutButton";
 
 const Sidebar = () => {
   const navigate = useNavigate();
-  const { user, clearToken } = useAuth();
+  const { user } = useAuth();
   const { setQueueOpen } = usePlayer();
   const displayName =
     user?.username || user?.name || user?.email?.split("@")[0] || "Listener";
@@ -91,6 +92,12 @@ const Sidebar = () => {
           to="/library"
         />
 
+        <SidebarItem
+          icon={<AudioLines size={13} />}
+          label="For Artists"
+          to="/artist"
+        />
+
       </nav>
 
 
@@ -120,8 +127,8 @@ const Sidebar = () => {
               hover:text-white
             "
             aria-label="Open your library"
-            title="Open your library"
-            onClick={() => navigate("/library")}
+            title="Create a playlist"
+            onClick={() => navigate("/library?create=1")}
           >
             <Plus size={13} />
           </button>
@@ -131,11 +138,8 @@ const Sidebar = () => {
 
         <div className="space-y-0.5">
 
-          <PlaylistItem label="Liked Songs" />
-          <PlaylistItem label="Late Night Coding" />
-          <PlaylistItem label="Warm Analog Sessions" />
-          <PlaylistItem label="Lo-Fi Architecture" />
-          <PlaylistItem label="Nordic Ambient" />
+          <PlaylistItem label="All playlists" to="/library" />
+          <PlaylistItem label="Create playlist" to="/library?create=1" />
 
         </div>
 
@@ -195,17 +199,10 @@ const Sidebar = () => {
           </div>
 
 
-          <button
+          <LogoutButton
+            compact
             className="text-[#6c7078] hover:text-white"
-            aria-label="Log out"
-            title="Log out"
-            onClick={() => {
-              clearToken();
-              navigate("/login");
-            }}
-          >
-            <LogOut size={13} />
-          </button>
+          />
 
         </div>
 
@@ -262,10 +259,10 @@ const SidebarItem = ({ icon, label, to }) => {
 
 /* ================= PLAYLIST ITEM ================= */
 
-const PlaylistItem = ({ label }) => {
+const PlaylistItem = ({ label, to }) => {
   return (
     <NavLink
-      to={`/library?playlist=${encodeURIComponent(label)}`}
+      to={to}
       className="
         flex
         w-full

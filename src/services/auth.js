@@ -1,7 +1,22 @@
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')
+export const API_BASE_URL = import.meta.env.DEV
+  ? ''
+  : (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')
 
 function readToken(payload) {
-  return payload?.token || payload?.accessToken || payload?.data?.token || payload?.data?.accessToken
+  return payload?.token ||
+    payload?.accessToken ||
+    payload?.jwt ||
+    payload?.data?.token ||
+    payload?.data?.accessToken ||
+    payload?.data?.jwt
+}
+
+function readUser(payload) {
+  return payload?.user ||
+    payload?.data?.user ||
+    payload?.data?.account ||
+    payload?.account ||
+    null
 }
 
 async function requestAuth(endpoint, credentials) {
@@ -37,7 +52,7 @@ async function requestAuth(endpoint, credentials) {
 
   return {
     token: readToken(payload) || null,
-    user: payload?.user || payload?.data?.user || null,
+    user: readUser(payload),
   }
 }
 

@@ -25,17 +25,16 @@ export default function Login() {
         password: form.get('password'),
       })
 
-      const currentUser = await refreshUser(result.token)
-      if (!currentUser) {
-        throw new Error(
-          'Login succeeded, but the server did not establish a session. Check that the login endpoint sets the token cookie or that the auth middleware accepts bearer tokens.'
-        )
-      }
-
       if (result.token) {
         saveToken(result.token, form.get('remember') === 'on')
       }
-      setUser(currentUser)
+
+      if (result.user) {
+        setUser(result.user)
+      } else {
+        refreshUser(result.token).catch(() => {})
+      }
+
       navigate('/home', { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to log in. Please try again.')

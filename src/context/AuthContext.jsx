@@ -8,9 +8,9 @@ import {
 
 const AuthContext = createContext(null)
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000'
-).replace(/\/+$/, '')
+const API_BASE_URL = import.meta.env.DEV
+  ? ''
+  : (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')
 
 function readStoredToken() {
   return localStorage.getItem('muzik_token') || sessionStorage.getItem('muzik_token')
@@ -43,7 +43,15 @@ export function AuthProvider({ children }) {
 
       const payload = await response.json()
       const currentUser =
-        payload.user ?? payload.data?.user ?? null
+        payload.user ??
+        payload.data?.user ??
+        payload.account ??
+        payload.data?.account ??
+        (payload.data && typeof payload.data === 'object' && payload.data.username
+          ? payload.data
+          : payload.username
+            ? payload
+            : null)
 
       setUser(currentUser)
       return currentUser
@@ -61,6 +69,7 @@ export function AuthProvider({ children }) {
     saveToken(nextToken, rememberMe = true) {
       localStorage.removeItem('muzik_token')
       sessionStorage.removeItem('muzik_token')
+      if (!nextToken) return
       const storage = rememberMe ? localStorage : sessionStorage
       storage.setItem('muzik_token', nextToken)
       setToken(nextToken)
