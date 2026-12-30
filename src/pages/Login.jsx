@@ -29,12 +29,14 @@ export default function Login() {
         saveToken(result.token, form.get('remember') === 'on')
       }
 
-      if (result.user) {
-        setUser(result.user)
-      } else {
-        refreshUser(result.token).catch(() => {})
+      const authenticatedUser = await refreshUser(result.token)
+      if (!authenticatedUser) {
+        setUser(null)
+        setError('Login succeeded, but the session could not be verified. Please check the server authentication settings and try again.')
+        return
       }
 
+      setUser(authenticatedUser)
       navigate('/home', { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to log in. Please try again.')
