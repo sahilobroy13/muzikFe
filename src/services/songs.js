@@ -41,7 +41,7 @@ export async function getSongs(signal) {
 
 export async function searchSongs(query, signal) {
   const params = new URLSearchParams({ q: query })
-
+  console.log(signal);
   try {
     const payload = await requestSongs(`/api/songs/search?${params}`, signal)
     const songs = payload?.suggestions ?? payload?.data?.suggestions ?? []
@@ -52,4 +52,40 @@ export async function searchSongs(query, signal) {
     }
     throw error
   }
+}
+
+export async function uploadSong(formData, signal) {
+  let response
+
+  try {
+    response = await authenticatedFetch(
+      `${API_BASE_URL}/api/songs/artist/create-music`,
+      {
+        method: 'POST',
+        body: formData,
+        signal,
+      },
+    )
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        'Unable to reach the upload server. Check that the backend is running.',
+        { cause: error }
+      )
+    }
+    throw error
+  }
+
+  let payload
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+
+  if (!response.ok) {
+    throw new Error(payload?.message || payload?.error || `Unable to upload song (${response.status}).`)
+  }
+
+  return payload
 }

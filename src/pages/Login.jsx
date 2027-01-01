@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { login } from '../services/auth'
 
@@ -8,6 +8,7 @@ const inputWrapClass = 'flex h-10 items-center border border-transparent bg-[#19
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { refreshUser, saveToken, setUser } = useAuth()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -37,7 +38,7 @@ export default function Login() {
       }
 
       setUser(authenticatedUser)
-      navigate('/home', { replace: true })
+      navigate(location.state?.from || '/home', { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to log in. Please try again.')
     } finally {

@@ -79,4 +79,35 @@ export function authenticatedFetch(url, options = {}) {
   })
 }
 
+export async function becomeArtist() {
+  let response
+  try {
+    response = await authenticatedFetch(`${API_BASE_URL}/api/auth/become-artist`, {
+      method: 'PATCH',
+      headers: { Accept: 'application/json' },
+    })
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        'Unable to reach Muzik right now. Check your connection and try again.',
+        { cause: error }
+      )
+    }
+    throw error
+  }
+
+  let payload
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+
+  if (!response.ok) {
+    throw new Error(payload?.message || `Unable to upgrade your account (${response.status}).`)
+  }
+
+  return payload
+}
+
 export default register

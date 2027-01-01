@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   AudioLines,
+  BadgeCheck,
   Check,
   Disc3,
   Headphones,
   ImagePlus,
+  Mic2,
   Music2,
   Sparkles,
   Upload,
@@ -15,6 +17,9 @@ import {
 import Sidebar from "../components/Sidebar";
 import Playbar from "../components/Playbar";
 import LogoutButton from "../components/LogoutButton";
+import { uploadSong } from "../services/songs";
+import { becomeArtist } from "../services/auth";
+import { useAuth } from "../context/AuthContext";
 
 const fieldClass =
   "mt-2 h-11 w-full rounded-lg border border-[#30333a] bg-[#111317] px-3.5 text-xs text-[#e8e8eb] outline-none transition placeholder:text-[#646871] focus:border-[#e96c49] focus:ring-2 focus:ring-[#e96c49]/10";
@@ -22,22 +27,233 @@ const fieldClass =
 const waveform = [12, 21, 14, 27, 18, 31, 15, 24, 12, 29, 18, 34, 15, 24, 11, 28, 17, 22, 12, 31, 17, 26, 13, 20, 11, 28, 16, 23, 13, 30, 18, 25, 12, 21, 15, 28, 11, 24, 16, 20];
 
 export default function SongUpload() {
-  const [audioFile, setAudioFile] = useState("");
-  const [coverFile, setCoverFile] = useState("");
+  const navigate = useNavigate();
+  const { user, refreshUser, setUser } = useAuth();
+  const [checkingRole, setCheckingRole] = useState(!user);
+  const [upgrading, setUpgrading] = useState(false);
+  const [upgradeError, setUpgradeError] = useState("");
+  const [audioFile, setAudioFile] = useState(null);
+  const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
   const [genre, setGenre] = useState("");
+  const [description, setDescription] = useState("");
+  const [duration, setDuration] = useState(0);
   const [previewMessage, setPreviewMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
+
+  useEffect(() => {
+    if (user) return undefined;
+
+    let active = true;
+    refreshUser().finally(() => {
+      if (active) setCheckingRole(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [refreshUser, user]);
 
   useEffect(() => {
     if (!coverPreview) return undefined;
     return () => URL.revokeObjectURL(coverPreview);
   }, [coverPreview]);
 
-  function handlePreview() {
-    setPreviewMessage(
-      "This is a design preview. Your files stay on this device and nothing has been published."
+  async function handleBecomeArtist() {
+    setUpgradeError("");
+    setUpgrading(true);
+    try {
+      const payload = await becomeArtist();
+      const upgradedUser = payload?.user;
+      if (!upgradedUser || upgradedUser.role !== "Artist") {
+        throw new Error("Your account upgrade could not be confirmed. Please try again.");
+      }
+      setUser(upgradedUser);
+    } catch (error) {
+      setUpgradeError(error.message || "Unable to upgrade your account right now.");
+    } finally {
+      setUpgrading(false);
+    }
+  }
+
+  async function handleSubmit() {
+    setPreviewMessage("");
+    setErrorMessage("");
+
+    if (!audioFile) {
+      setErrorMessage("Choose an audio track before uploading.");
+      return;
+    }
+    if (!coverFile) {
+      setErrorMessage("Choose cover artwork before uploading.");
+      return;
+    }
+    if (!title.trim()) {
+      setErrorMessage("Add a title for your song.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("song_url", audioFile);
+    formData.append("cover", coverFile);
+    formData.append("title", title.trim());
+    formData.append("artist", artist.trim());
+    formData.append("genre", genre);
+    formData.append("description", description.trim());
+    formData.append("duration", String(duration || 0));
+
+    setIsUploading(true);
+    try {
+      const payload = await uploadSong(formData);
+      setPreviewMessage(payload?.message || "Your song was uploaded successfully.");
+    } catch (error) {
+      setErrorMessage(error.message || "The song could not be uploaded.");
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  function handleAudioChange(event) {
+    const file = event.target.files?.[0] || null;
+    setAudioFile(file);
+    setPreviewMessage("");
+    setErrorMessage("");
+    setDuration(0);
+
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    const audio = new Audio(objectUrl);
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => {
+      setDuration(Number.isFinite(audio.duration) ? Math.round(audio.duration) : 0);
+      URL.revokeObjectURL(objectUrl);
+    };
+    audio.onerror = () => URL.revokeObjectURL(objectUrl);
+  }
+
+  if (checkingRole) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0d0f13] px-5 text-sm text-[#a8abb2]">
+        Checking your Muzik account…
+      </div>
+    );
+  }
+
+  if (user?.role !== "Artist") {
+    const needsLogin = !user;
+
+    return (
+      <div className="min-h-screen bg-[#0d0f13] pb-32 text-white lg:pb-[90px]">
+        <Sidebar />
+        <main className="min-h-screen lg:ml-[224px]">
+          <header className="flex h-[64px] items-center justify-between border-b border-[#1d2025] px-5 sm:px-8">
+            <Link
+              to="/artist"
+              className="inline-flex items-center gap-2 text-[10px] font-medium text-[#a8abb2] transition hover:text-white"
+            >
+              <ArrowLeft size={14} /> Artist studio
+            </Link>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5 text-[10px] font-semibold tracking-[1.2px]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#33211d] text-[#ed704d]">
+                  <Headphones size={15} />
+                </span>
+                <span>MUZIK</span>
+                <span className="hidden text-[#656970] sm:inline">ARTIST ACCESS</span>
+              </div>
+              <LogoutButton className="rounded-full border border-[#3d302c] px-2.5 py-1.5 text-[9px] font-medium text-[#f0c1b1] hover:border-[#ed704d] hover:bg-[#ed704d]/[0.08] hover:text-white sm:px-3 sm:text-[10px]" />
+            </div>
+          </header>
+
+          <div className="mx-auto flex min-h-[calc(100vh-154px)] max-w-5xl items-center px-5 py-10 sm:px-8">
+            <section className="relative isolate w-full overflow-hidden rounded-2xl border border-[#383039] bg-[radial-gradient(ellipse_at_84%_12%,_rgba(233,108,73,0.2),_transparent_34%),linear-gradient(135deg,#1b1c22,#131419_65%,#211714)] p-6 sm:p-10 lg:p-14">
+              <div className="pointer-events-none absolute -right-14 -top-20 -z-10 h-72 w-72 rounded-full border border-[#ed704d]/10 sm:h-96 sm:w-96" />
+              <div className="grid items-center gap-10 lg:grid-cols-[1fr_280px]">
+                <div>
+                  <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#ed704d]/25 bg-[#ed704d]/[0.08] px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[1.4px] text-[#f08a6e]">
+                    <Sparkles size={12} /> Your next chapter starts here
+                  </p>
+                  <h1 className="max-w-2xl text-4xl font-semibold leading-[1.02] tracking-[-2px] text-[#f3f1ef] sm:text-5xl">
+                    You&apos;ve been listening.
+                    <br />
+                    <span className="text-[#ed704d]">Ready to be heard?</span>
+                  </h1>
+                  <p className="mt-5 max-w-xl text-sm leading-6 text-[#aaa9ac]">
+                    Your account is currently a listener account. Become an artist to upload your original music and share it with the Muzik community.
+                  </p>
+
+                  <div className="mt-7 grid gap-3 sm:grid-cols-3">
+                    {[
+                      ["01", "Make it yours"],
+                      ["02", "Upload your music"],
+                      ["03", "Share your sound"],
+                    ].map(([number, label]) => (
+                      <div key={number} className="flex items-center gap-3 rounded-xl border border-[#303139] bg-[#111317]/70 px-3 py-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ed704d]/10 text-[10px] font-semibold text-[#ed704d]">
+                          {number}
+                        </span>
+                        <span className="text-[10px] font-medium text-[#d3d1d2]">{label}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {upgradeError && (
+                    <p className="mt-5 rounded-lg border border-[#5a302c] bg-[#211515] px-4 py-3 text-xs leading-5 text-[#e5aaa0]" role="alert">
+                      {upgradeError}
+                    </p>
+                  )}
+                  {needsLogin ? (
+                    <div className="mt-7 flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => navigate("/login", { state: { from: "/artist/upload" } })}
+                        className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#e96c49] px-5 text-xs font-semibold text-[#17191c] transition hover:bg-[#f18a6e]"
+                      >
+                        Log in to continue <ArrowRight size={14} />
+                      </button>
+                      <p className="text-[10px] text-[#858991]">Sign in first, then you can upgrade your account.</p>
+                    </div>
+                  ) : (
+                    <div className="mt-7 flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={handleBecomeArtist}
+                        disabled={upgrading}
+                        className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#e96c49] px-5 text-xs font-semibold text-[#17191c] transition hover:-translate-y-0.5 hover:bg-[#f18a6e] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {upgrading ? "Setting up your artist account…" : "Become an artist & continue"}
+                        {!upgrading && <ArrowRight size={14} />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/home")}
+                        className="h-11 rounded-lg border border-[#3a3b42] px-4 text-xs font-medium text-[#b8b8bd] transition hover:border-[#686971] hover:text-white"
+                      >
+                        Maybe later
+                      </button>
+                    </div>
+                  )}
+                  <p className="mt-4 text-[9px] leading-4 text-[#777b83]">
+                    By continuing, you agree to use Muzik to share music and artwork you have permission to publish.
+                  </p>
+                </div>
+
+                <div className="relative mx-auto flex h-56 w-56 items-center justify-center rounded-full border border-white/[0.07] bg-[#111317]/40 sm:h-64 sm:w-64">
+                  <div className="flex h-40 w-40 items-center justify-center rounded-full border border-[#ed704d]/20 bg-[radial-gradient(circle,#38251f_0%,#1d1b20_70%)] text-[#ed704d] shadow-[0_0_70px_rgba(237,112,77,0.12)] sm:h-48 sm:w-48">
+                    <Mic2 size={66} strokeWidth={1} />
+                  </div>
+                  <span className="absolute right-3 top-[62%] flex h-10 w-10 items-center justify-center rounded-full border border-[#554037] bg-[#211b18] text-[#f0a184]">
+                    <BadgeCheck size={18} />
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+        <Playbar />
+      </div>
     );
   }
 
@@ -134,7 +350,7 @@ export default function SongUpload() {
                       <Upload size={18} />
                     </span>
                     <span className="mt-3 text-xs font-semibold text-[#e5e6e9]">
-                      {audioFile || "Drop your track here or browse files"}
+                      {audioFile?.name || "Drop your track here or browse files"}
                     </span>
                     <span className="mt-1.5 text-[9px] text-[#777b83]">
                       WAV or MP3 · Your original music, ready for its next chapter
@@ -144,8 +360,7 @@ export default function SongUpload() {
                       type="file"
                       accept="audio/*"
                       onChange={(event) => {
-                        setAudioFile(event.target.files?.[0]?.name || "");
-                        setPreviewMessage("");
+                        handleAudioChange(event);
                       }}
                       className="sr-only"
                     />
@@ -155,7 +370,7 @@ export default function SongUpload() {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#34231f] text-[#ed704d]">
                         <Music2 size={15} />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-[#d8d9dc]">{audioFile}</span>
+                      <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-[#d8d9dc]">{audioFile.name}</span>
                       <span className="shrink-0 rounded-full bg-[#1c2921] px-2 py-1 text-[8px] font-medium text-[#9fc3a5]">Selected</span>
                     </div>
                   )}
@@ -218,6 +433,8 @@ export default function SongUpload() {
                     <textarea
                       className="mt-2 min-h-24 w-full resize-y rounded-lg border border-[#30333a] bg-[#111317] px-3.5 py-3 text-xs text-[#e8e8eb] outline-none transition placeholder:text-[#646871] focus:border-[#e96c49] focus:ring-2 focus:ring-[#e96c49]/10"
                       name="description"
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
                       maxLength={500}
                       placeholder="A lyric, a feeling, a late-night idea — tell your listeners what inspired it."
                     />
@@ -243,7 +460,7 @@ export default function SongUpload() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-medium text-[#dedfe2]">
-                      {coverFile || "Add your cover artwork"}
+                      {coverFile?.name || "Add your cover artwork"}
                     </span>
                     <span className="mt-1 block text-[9px] text-[#777b83]">Square artwork makes a strong first impression.</span>
                   </span>
@@ -255,8 +472,8 @@ export default function SongUpload() {
                     type="file"
                     accept="image/*"
                     onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      setCoverFile(file?.name || "");
+                      const file = event.target.files?.[0] || null;
+                      setCoverFile(file);
                       setCoverPreview(file ? URL.createObjectURL(file) : "");
                       setPreviewMessage("");
                     }}
@@ -273,16 +490,25 @@ export default function SongUpload() {
                   <Check size={14} className="mt-0.5 shrink-0" /> {previewMessage}
                 </p>
               )}
+              {errorMessage && (
+                <p
+                  className="rounded-xl border border-[#5a302c] bg-[#211515] px-4 py-3 text-[10px] leading-5 text-[#e5aaa0]"
+                  role="alert"
+                >
+                  {errorMessage}
+                </p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#292c32] bg-[#131519] p-4">
                 <p className="max-w-sm text-[9px] leading-4 text-[#777b83]">
-                  Design preview only. No files are uploaded, published, or saved to your account.
+                  Your track and artwork will be added to your artist releases.
                 </p>
                 <button
                   type="button"
-                  onClick={handlePreview}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e96c49] px-4 text-[10px] font-semibold text-[#17191c] transition hover:-translate-y-0.5 hover:bg-[#f18a6e]"
+                  onClick={handleSubmit}
+                  disabled={isUploading}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e96c49] px-4 text-[10px] font-semibold text-[#17191c] transition hover:-translate-y-0.5 hover:bg-[#f18a6e] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Preview release <ArrowRight size={13} />
+                  {isUploading ? "Uploading..." : "Upload release"} <ArrowRight size={13} />
                 </button>
               </div>
             </div>
@@ -331,7 +557,7 @@ export default function SongUpload() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[9px] font-semibold text-[#dedfe2]">
-                      {audioFile || "Your audio track"}
+                      {audioFile?.name || "Your audio track"}
                     </span>
                     <span className="mt-0.5 block text-[8px] text-[#777b83]">
                       {audioFile ? "Ready for your release preview" : "Your song will appear here"}
